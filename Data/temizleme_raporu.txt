@@ -1,0 +1,31 @@
+=== VERİ TEMİZLEME RAPORU ===
+Fakulte         ham:      4   temiz:      4
+Bolum           ham:     10   temiz:     10
+OgretimUyesi    ham:     50   temiz:     50
+  [Ogrenci] 15 hücredeki fazla boşluk silindi
+  [Ogrenci] Zorunlu alanı boş kayıt atıldı (OgrenciNo=202599001)
+  [Ogrenci] Zorunlu alanı boş kayıt atıldı (OgrenciNo=202599002)
+  [Ogrenci] Zorunlu alanı boş kayıt atıldı (OgrenciNo=202599003)
+  [Ogrenci] Zorunlu alanı boş kayıt atıldı (OgrenciNo=202599004)
+  [Ogrenci] Zorunlu alanı boş kayıt atıldı (OgrenciNo=202599005)
+  [Ogrenci] 10 kaydın ad/soyad yazımı düzeltildi
+  [Ogrenci] 8 e-posta adresi küçük harfe çevrildi
+  [Ogrenci] 10 tekrarlanan satır atıldı
+Ogrenci         ham:    615   temiz:    600
+OgrenciDetay    ham:    577   temiz:    577
+Ders            ham:     80   temiz:     80
+Donem           ham:      6   temiz:      6
+DersAcilis      ham:    240   temiz:    240
+Kayit           ham:   2875   temiz:   2875
+Sinav           ham:    636   temiz:    636
+  [SinavNotu] 15 hücredeki fazla boşluk silindi
+  [SinavNotu] 12 tekrarlanan satır atıldı
+  [SinavNotu] 20 notta virgüllü ondalık noktaya çevrildi
+  [SinavNotu] 10 geçersiz not atıldı: abc, (boş), (boş), -5, -10, (boş), girmedi, 150, 112, 105
+  [SinavNotu] Aynı sınav için girilen 0 ikinci not atıldı
+SinavNotu       ham:   7408   temiz:   7386
+Devamsizlik     ham:   5721   temiz:   5721
+Toplam temiz kayıt: 18185
+
+=== KURAL KONTROLÜ ===
+  Tüm kısıtlar ve iş kuralları sağlanıyor.

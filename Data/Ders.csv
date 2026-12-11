@@ -1,0 +1,81 @@
+﻿DersID,BolumID,DersKodu,DersAdi,Kredi,AKTS,Yariyil,DersTuru
+1,1,BM101,Programlamaya Giriş,4,7,1,Zorunlu
+2,1,BM102,Nesne Yönelimli Programlama,4,7,2,Zorunlu
+3,1,BM201,Veri Yapıları,2,4,3,Zorunlu
+4,1,BM202,Veritabanı Yönetim Sistemleri,2,4,4,Zorunlu
+5,1,BM301,İşletim Sistemleri,4,6,5,Zorunlu
+6,1,BM302,Bilgisayar Ağları,4,6,6,Zorunlu
+7,1,BM401,Yapay Zekâ,4,6,7,Seçmeli
+8,1,BM402,Bulut Bilişim,2,4,8,Seçmeli
+9,2,EEM101,Elektrik Mühendisliğine Giriş,3,6,1,Zorunlu
+10,2,EEM102,Devre Analizi,4,6,2,Zorunlu
+11,2,EEM201,Elektronik I,4,7,3,Zorunlu
+12,2,EEM202,Sinyaller ve Sistemler,3,6,4,Zorunlu
+13,2,EEM301,Elektromanyetik Alan Teorisi,4,6,5,Zorunlu
+14,2,EEM302,Kontrol Sistemleri,2,4,6,Zorunlu
+15,2,EEM401,Güç Elektroniği,2,5,7,Seçmeli
+16,2,EEM402,Gömülü Sistemler,3,5,8,Seçmeli
+17,3,MM101,Teknik Resim,3,5,1,Zorunlu
+18,3,MM102,Statik,4,6,2,Zorunlu
+19,3,MM201,Dinamik,3,5,3,Zorunlu
+20,3,MM202,Mukavemet,3,6,4,Zorunlu
+21,3,MM301,Termodinamik,3,6,5,Zorunlu
+22,3,MM302,Akışkanlar Mekaniği,4,7,6,Zorunlu
+23,3,MM401,Otomotiv Teknolojisi,2,5,7,Seçmeli
+24,3,MM402,Yenilenebilir Enerji Sistemleri,2,4,8,Seçmeli
+25,4,EM101,Endüstri Mühendisliğine Giriş,3,5,1,Zorunlu
+26,4,EM102,Olasılık,3,6,2,Zorunlu
+27,4,EM201,İstatistik,3,5,3,Zorunlu
+28,4,EM202,Yöneylem Araştırması,3,5,4,Zorunlu
+29,4,EM301,Üretim Planlama,3,5,5,Zorunlu
+30,4,EM302,Kalite Kontrol,3,6,6,Zorunlu
+31,4,EM401,Tedarik Zinciri Yönetimi,3,5,7,Seçmeli
+32,4,EM402,Proje Yönetimi,4,7,8,Seçmeli
+33,5,ISL101,İşletmeye Giriş,2,5,1,Zorunlu
+34,5,ISL102,Genel Muhasebe,2,5,2,Zorunlu
+35,5,ISL201,Pazarlama İlkeleri,3,6,3,Zorunlu
+36,5,ISL202,Finansal Yönetim,2,4,4,Zorunlu
+37,5,ISL301,İnsan Kaynakları Yönetimi,2,5,5,Zorunlu
+38,5,ISL302,Stratejik Yönetim,4,6,6,Zorunlu
+39,5,ISL401,Dijital Pazarlama,2,5,7,Seçmeli
+40,5,ISL402,Girişimcilik,2,5,8,Seçmeli
+41,6,IKT101,İktisada Giriş,3,5,1,Zorunlu
+42,6,IKT102,Mikro İktisat,4,6,2,Zorunlu
+43,6,IKT201,Makro İktisat,4,6,3,Zorunlu
+44,6,IKT202,Para ve Banka,4,6,4,Zorunlu
+45,6,IKT301,Ekonometri,3,6,5,Zorunlu
+46,6,IKT302,Uluslararası İktisat,3,5,6,Zorunlu
+47,6,IKT401,Kalkınma İktisadı,3,6,7,Seçmeli
+48,6,IKT402,Davranışsal İktisat,3,6,8,Seçmeli
+49,7,MAT101,Analiz I,3,5,1,Zorunlu
+50,7,MAT102,Analiz II,3,6,2,Zorunlu
+51,7,MAT201,Lineer Cebir,4,7,3,Zorunlu
+52,7,MAT202,Diferansiyel Denklemler,4,6,4,Zorunlu
+53,7,MAT301,Soyut Cebir,3,6,5,Zorunlu
+54,7,MAT302,Kompleks Analiz,2,4,6,Zorunlu
+55,7,MAT401,Sayısal Analiz,3,6,7,Seçmeli
+56,7,MAT402,Kriptoloji,3,6,8,Seçmeli
+57,8,FIZ101,Genel Fizik I,4,7,1,Zorunlu
+58,8,FIZ102,Genel Fizik II,4,7,2,Zorunlu
+59,8,FIZ201,Klasik Mekanik,3,6,3,Zorunlu
+60,8,FIZ202,Elektromanyetik Teori,3,6,4,Zorunlu
+61,8,FIZ301,Kuantum Fiziği,3,6,5,Zorunlu
+62,8,FIZ302,İstatistiksel Fizik,4,6,6,Zorunlu
+63,8,FIZ401,Astrofizik,3,5,7,Seçmeli
+64,8,FIZ402,Nükleer Fizik,3,5,8,Seçmeli
+65,9,PSI101,Psikolojiye Giriş,2,4,1,Zorunlu
+66,9,PSI102,Gelişim Psikolojisi,2,5,2,Zorunlu
+67,9,PSI201,Sosyal Psikoloji,3,6,3,Zorunlu
+68,9,PSI202,Araştırma Yöntemleri,3,5,4,Zorunlu
+69,9,PSI301,Bilişsel Psikoloji,4,6,5,Zorunlu
+70,9,PSI302,Klinik Psikoloji,4,6,6,Zorunlu
+71,9,PSI401,Endüstri ve Örgüt Psikolojisi,4,6,7,Seçmeli
+72,9,PSI402,Nöropsikoloji,3,6,8,Seçmeli
+73,10,HEM101,Hemşirelik Esasları,4,7,1,Zorunlu
+74,10,HEM102,Anatomi,4,7,2,Zorunlu
+75,10,HEM201,Fizyoloji,4,6,3,Zorunlu
+76,10,HEM202,İç Hastalıkları Hemşireliği,3,5,4,Zorunlu
+77,10,HEM301,Cerrahi Hastalıkları Hemşireliği,2,4,5,Zorunlu
+78,10,HEM302,Çocuk Sağlığı Hemşireliği,3,5,6,Zorunlu
+79,10,HEM401,Halk Sağlığı Hemşireliği,3,6,7,Seçmeli
+80,10,HEM402,Psikiyatri Hemşireliği,4,7,8,Seçmeli

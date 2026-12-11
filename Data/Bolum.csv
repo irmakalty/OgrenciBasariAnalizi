@@ -1,0 +1,11 @@
+﻿BolumID,FakulteID,BolumKodu,BolumAdi
+1,1,BM,Bilgisayar Mühendisliği
+2,1,EEM,Elektrik-Elektronik Mühendisliği
+3,1,MM,Makine Mühendisliği
+4,1,EM,Endüstri Mühendisliği
+5,2,ISL,İşletme
+6,2,IKT,İktisat
+7,3,MAT,Matematik
+8,3,FIZ,Fizik
+9,3,PSI,Psikoloji
+10,4,HEM,Hemşirelik
