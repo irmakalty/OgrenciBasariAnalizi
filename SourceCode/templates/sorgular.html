@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% block baslik %}SQL Sorgulama Paneli{% endblock %}
+
+{% macro sorgu_tablosu(liste) %}
+<table class="veri-tablo sorgu-tablo">
+    <thead>
+    <tr><th style="width:70px">No</th><th>Sorgu adı ve amacı</th><th style="width:34%">SQL tekniği</th><th class="sag" style="width:230px">İşlem</th></tr>
+    </thead>
+    <tbody>
+    {% for s in liste %}
+    <tr class="sorgu-satir" data-ara="{{ (s.no ~ ' ' ~ s.ad ~ ' ' ~ s.amac ~ ' ' ~ s.teknik) }}">
+        <td class="kod">{{ s.no }}</td>
+        <td><div class="sorgu-ad">{{ s.ad }}</div><div class="sorgu-amac">{{ s.amac }}</div></td>
+        <td>{% for t in s.teknik.split(', ') %}<span class="teknik">{{ t }}</span>{% endfor %}</td>
+        <td class="sag islemler">
+            <button class="btn-ikincil kucuk" onclick="koduGoster('{{ s.no }}')"><i class="bi bi-code-slash"></i> Kodu gör</button>
+            <button class="btn-ana kucuk" onclick="calistir('{{ s.no }}')"><i class="bi bi-play-fill"></i> Çalıştır</button>
+        </td>
+    </tr>
+    <tr class="detay-satir" id="detay-{{ s.no }}" hidden>
+        <td colspan="4">
+            {% if s.parametreler %}
+            <div class="parametreler">
+                <span class="parametre-baslik"><i class="bi bi-sliders"></i> Parametreler</span>
+                {% for p in s.parametreler %}
+                <label>{{ p.ad }} <small>{{ p.tip }}</small>
+                    <input class="form-control form-control-sm" data-parametre="{{ p.ad }}" value="{{ p.varsayilan }}"></label>
+                {% endfor %}
+                <button class="btn-ana kucuk" onclick="calistir('{{ s.no }}')"><i class="bi bi-play-fill"></i> Bu değerlerle çalıştır</button>
+            </div>
+            {% endif %}
+            <pre class="sql-kod" id="kod-{{ s.no }}" hidden><code class="language-sql">{{ s.sql }}</code></pre>
+            <div class="sonuc" id="sonuc-{{ s.no }}"></div>
+        </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% endmacro %}
+
+{% block icerik %}
+<header class="sayfa-ust">
+    <div>
+        <h1 class="sayfa-baslik">SQL Sorgulama ve Raporlama Paneli</h1>
+        <p class="sayfa-alt">{{ sorgular|length }} sorgu ve analiz · kodu görüntüleyin, çalıştırın, sonucu canlı olarak görün</p>
+    </div>
+    <div class="arama" style="max-width: 360px">
+        <i class="bi bi-search"></i>
+        <input type="text" id="sorguAra" placeholder="Sorgu adı, numarası veya teknik ara (ör. HAVING)">
+    </div>
+</header>
+
+<section class="sayfa-govde">
+    <div class="uyari-kutu bilgi mb-4">
+        <i class="bi bi-info-circle-fill"></i>
+        <div>
+            Sorgular doğrudan projenin <b>TumKodlar.sql</b> dosyasından okunur; panelde görünen kod teslim edilen
+            dosyadaki kodla aynıdır. Güvenlik için yalnızca bu tanımlı sorgular çalıştırılabilir, serbest SQL yazılamaz.
+            Parametreli sorgularda girilen değerler <b>parametre (?)</b> olarak gönderilir.
+            INSERT, UPDATE ve DELETE işlemleri Öğrenciler ve Ders &amp; Not ekranlarında yapılır; kodları
+            "Veri işleme komutları" sekmesindedir.
+        </div>
+    </div>
+
+    <ul class="nav sekmeler mb-3" role="tablist">
+        <li><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#sekmeTemel" type="button">
+            Temel sorgular <span>{{ sorgular|selectattr('grup', 'equalto', 'Temel sorgular')|list|length }}</span></button></li>
+        <li><button class="nav-link" data-bs-toggle="tab" data-bs-target="#sekmeIleri" type="button">
+            İleri düzey analizler <span>{{ sorgular|selectattr('grup', 'equalto', 'İleri düzey analizler')|list|length }}</span></button></li>
+        <li><button class="nav-link" data-bs-toggle="tab" data-bs-target="#sekmeDml" type="button">
+            Veri işleme komutları <span>{{ dml|length }}</span></button></li>
+    </ul>
+
+    <div class="tab-content">
+        <div class="tab-pane fade show active" id="sekmeTemel">
+            <div class="kart tablo-kart">{{ sorgu_tablosu(sorgular|selectattr('grup', 'equalto', 'Temel sorgular')|list) }}</div>
+        </div>
+        <div class="tab-pane fade" id="sekmeIleri">
+            <div class="kart tablo-kart">{{ sorgu_tablosu(sorgular|selectattr('grup', 'equalto', 'İleri düzey analizler')|list) }}</div>
+        </div>
+        <div class="tab-pane fade" id="sekmeDml">
+            <div class="kart tablo-kart">
+                <table class="veri-tablo">
+                    <thead><tr><th style="width:70px">No</th><th>Komut</th><th>Tür</th><th>Uygulamadaki karşılığı</th><th class="sag">İşlem</th></tr></thead>
+                    <tbody>
+                    {% set karsilik = {'I': 'Öğrenciler / Ders & Not ekranı · ekleme', 'U': 'Öğrenciler / Ders & Not ekranı · düzenleme', 'D': 'Öğrenciler / Ders & Not ekranı · silme'} %}
+                    {% set tur = {'I': 'INSERT', 'U': 'UPDATE', 'D': 'DELETE'} %}
+                    {% for d in dml %}
+                    <tr class="sorgu-satir" data-ara="{{ (d.no ~ ' ' ~ d.ad ~ ' ' ~ tur[d.no[0]]) }}">
+                        <td class="kod">{{ d.no }}</td>
+                        <td class="sorgu-ad">{{ d.ad }}</td>
+                        <td><span class="teknik">{{ tur[d.no[0]] }}</span></td>
+                        <td class="sorgu-amac">{{ karsilik[d.no[0]] }}</td>
+                        <td class="sag"><button class="btn-ikincil kucuk" onclick="koduGoster('{{ d.no }}')"><i class="bi bi-code-slash"></i> Kodu gör</button></td>
+                    </tr>
+                    <tr class="detay-satir" id="detay-{{ d.no }}" hidden>
+                        <td colspan="5"><pre class="sql-kod" id="kod-{{ d.no }}" hidden><code class="language-sql">{{ d.sql }}</code></pre></td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block betikler %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/highlight.min.js"></script>
+<script>
+    if (window.hljs) hljs.highlightAll();
+
+    function detayAc(no) { document.getElementById(`detay-${no}`).hidden = false; }
+
+    function koduGoster(no) {
+        detayAc(no);
+        const kod = document.getElementById(`kod-${no}`);
+        kod.hidden = !kod.hidden;
+    }
+
+    function guvenli(x) {
+        if (x === null || x === undefined) return '<span class="eksik">NULL</span>';
+        return String(x).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+    }
+
+    async function calistir(no) {
+        detayAc(no);
+        const detay = document.getElementById(`detay-${no}`);
+        const kutu = document.getElementById(`sonuc-${no}`);
+        const parametreler = {};
+        detay.querySelectorAll("[data-parametre]").forEach(i => parametreler[i.dataset.parametre] = i.value);
+        kutu.innerHTML = '<div class="sonuc-bilgi"><span class="spinner-border spinner-border-sm"></span> Çalıştırılıyor...</div>';
+        try {
+            const yanit = await fetch(`/sorgular/${no}/calistir`, {
+                method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(parametreler)
+            });
+            const v = await yanit.json();
+            if (v.hata) {
+                kutu.innerHTML = `<div class="uyari-kutu tehlike"><i class="bi bi-x-octagon-fill"></i><div>${guvenli(v.hata)}</div></div>`;
+                return;
+            }
+            const baslik = v.sutunlar.map(s => `<th>${guvenli(s)}</th>`).join("");
+            const govde = v.satirlar.map(r => `<tr>${r.map(h => `<td>${guvenli(h)}</td>`).join("")}</tr>`).join("");
+            kutu.innerHTML = `
+                <div class="sonuc-bilgi">
+                    <span class="rozet yesil"><i class="bi bi-check2"></i> ${v.sayi} kayıt</span>
+                    <span class="rozet gri"><i class="bi bi-stopwatch"></i> ${v.sure} ms</span>
+                    <span class="rozet gri">${new Date().toLocaleTimeString("tr-TR")} itibarıyla canlı veri</span>
+                </div>
+                ${v.sayi ? `<div class="sonuc-tablo"><table class="veri-tablo"><thead><tr>${baslik}</tr></thead><tbody>${govde}</tbody></table></div>`
+                         : '<div class="bos-durum py-4"><i class="bi bi-inbox"></i><p>Sorgu çalıştı ancak sonuç döndürmedi (0 kayıt).</p></div>'}`;
+        } catch (e) {
+            kutu.innerHTML = `<div class="uyari-kutu tehlike"><i class="bi bi-x-octagon-fill"></i><div>Sunucuya ulaşılamadı: ${guvenli(e.message)}</div></div>`;
+        }
+    }
+
+    // Arama: tüm sekmelerdeki satırları süzer
+    document.getElementById("sorguAra").addEventListener("input", e => {
+        const q = e.target.value.toLocaleLowerCase("tr-TR").trim();
+        document.querySelectorAll(".sorgu-satir").forEach(tr => {
+            const gorunur = !q || tr.dataset.ara.toLocaleLowerCase("tr-TR").includes(q);
+            tr.hidden = !gorunur;
+            const detay = tr.nextElementSibling;
+            if (!gorunur && detay) detay.hidden = true;
+        });
+    });
+</script>
+{% endblock %}

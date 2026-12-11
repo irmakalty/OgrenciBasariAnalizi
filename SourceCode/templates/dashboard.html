@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% block baslik %}Dashboard{% endblock %}
+
+{% block icerik %}
+<header class="sayfa-ust">
+    <div>
+        <h1 class="sayfa-baslik">Genel Başarı Dashboard'u</h1>
+        <p class="sayfa-alt">Akademik performans göstergeleri, dağılımlar ve dönemsel analizler</p>
+    </div>
+    <form method="get" class="filtreler">
+        <label class="filtre">
+            <span><i class="bi bi-calendar3"></i> Dönem</span>
+            <select name="donem" onchange="this.form.submit()">
+                <option value="0" {{ 'selected' if not donem_id }}>Tüm Dönemler</option>
+                {% for d in donemler %}
+                <option value="{{ d.DonemID }}" {{ 'selected' if d.DonemID == donem_id }}>
+                    {{ d.AkademikYil }} {{ d.DonemTuru }}{{ ' (Son dönem)' if d.DonemID == son_donem_id }}
+                </option>
+                {% endfor %}
+            </select>
+        </label>
+        <label class="filtre">
+            <span><i class="bi bi-building"></i> Bölüm</span>
+            <select name="bolum" onchange="this.form.submit()">
+                <option value="">Tüm Bölümler ({{ bolumler|length }})</option>
+                {% for b in bolumler %}
+                <option value="{{ b.BolumID }}" {{ 'selected' if b.BolumID == bolum_id }}>{{ b.BolumAdi }}</option>
+                {% endfor %}
+            </select>
+        </label>
+    </form>
+</header>
+
+<section class="sayfa-govde">
+    <!-- KPI kartları -->
+    <div class="kpi-izgara">
+        <div class="kart kpi">
+            <div class="kpi-ust">
+                <span class="kpi-baslik">Ders Alan Öğrenci</span>
+                <span class="kpi-ikon mavi"><i class="bi bi-person-vcard-fill"></i></span>
+            </div>
+            <div class="kpi-deger">{{ kpi.ogrenci_sayisi or 0 }}</div>
+            <span class="rozet yesil"><i class="bi bi-people"></i> Aktif öğrenci: {{ kpi.aktif_ogrenci }}</span>
+        </div>
+
+        <div class="kart kpi">
+            <div class="kpi-ust">
+                <span class="kpi-baslik">Ortalama ANO</span>
+                <span class="kpi-ikon mavi"><i class="bi bi-award-fill"></i></span>
+            </div>
+            <div class="kpi-deger">{{ '%.2f'|format(kpi.ortalama_ano) if kpi.ortalama_ano is not none else '-' }}<small> / 4.00</small></div>
+            {% if kpi.ano_degisim is not none %}
+                {% if kpi.ano_degisim >= 0 %}
+                <span class="rozet yesil"><i class="bi bi-graph-up-arrow"></i> Önceki dönem: +{{ '%.2f'|format(kpi.ano_degisim) }}</span>
+                {% else %}
+                <span class="rozet kirmizi"><i class="bi bi-graph-down-arrow"></i> Önceki dönem: {{ '%.2f'|format(kpi.ano_degisim) }}</span>
+                {% endif %}
+            {% else %}
+                <span class="rozet gri"><i class="bi bi-dash"></i> Karşılaştırma yok</span>
+            {% endif %}
+        </div>
+
+        <div class="kart kpi">
+            <div class="kpi-ust">
+                <span class="kpi-baslik">Geçme Oranı</span>
+                <span class="kpi-ikon yesil"><i class="bi bi-check-circle-fill"></i></span>
+            </div>
+            <div class="kpi-deger yesil-yazi">%{{ kpi.gecme_orani if kpi.gecme_orani is not none else '-' }}</div>
+            <span class="rozet yesil">{{ kpi.gecen }} başarılı kayıt</span>
+        </div>
+
+        <div class="kart kpi">
+            <div class="kpi-ust">
+                <span class="kpi-baslik">Kritik Ders Sayısı</span>
+                <span class="kpi-ikon kirmizi"><i class="bi bi-exclamation-triangle-fill"></i></span>
+            </div>
+            <div class="kpi-deger kirmizi-yazi">{{ kpi.kritik_ders }}<small> açılış</small></div>
+            <span class="rozet kirmizi">Kalma oranı &gt; %35</span>
+        </div>
+
+        <div class="kart kpi">
+            <div class="kpi-ust">
+                <span class="kpi-baslik">{{ kpi.en_iyi_baslik }}</span>
+                <span class="kpi-ikon sari"><i class="bi bi-trophy-fill"></i></span>
+            </div>
+            <div class="kpi-deger kpi-metin" title="{{ kpi.en_iyi.Ad if kpi.en_iyi }}">
+                {{ kpi.en_iyi.Ad if kpi.en_iyi else '-' }}</div>
+            {% if kpi.en_iyi %}
+            <span class="rozet sari">{{ '%.2f'|format(kpi.en_iyi.Deger) }} {{ kpi.en_iyi_birim }}</span>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Grafikler -->
+    <div class="grafik-izgara">
+        <div class="kart grafik-kart">
+            <div class="grafik-ust">
+                <div>
+                    <h2>{{ g1_baslik }}</h2>
+                    <p>Kaynak: vw_OgrenciDersNotu, kredi ağırlıklı 4'lük ortalama</p>
+                </div>
+                <span class="grafik-tur">Çubuk Grafik</span>
+            </div>
+            <div class="grafik-alan"><canvas id="grafikBolum"></canvas></div>
+        </div>
+
+        <div class="kart grafik-kart">
+            <div class="grafik-ust">
+                <div>
+                    <h2>Harf Notu Dağılımı</h2>
+                    <p>AA – FF ve devamsızlıktan kalan (DZ) oranları</p>
+                </div>
+                <span class="grafik-tur">Halka Grafik</span>
+            </div>
+            <div class="grafik-alan"><canvas id="grafikHarf"></canvas></div>
+        </div>
+
+        <div class="kart grafik-kart">
+            <div class="grafik-ust">
+                <div>
+                    <h2>Dönemlere Göre Başarı Eğilimi</h2>
+                    <p>Tüm dönemler · not ortalaması ve geçme oranı (%)</p>
+                </div>
+                <span class="grafik-tur">Çizgi Grafik</span>
+            </div>
+            <div class="grafik-alan"><canvas id="grafikTrend"></canvas></div>
+        </div>
+
+        <div class="kart grafik-kart">
+            <div class="grafik-ust">
+                <div>
+                    <h2>Vize – Final İlişkisi</h2>
+                    <p>Her nokta bir öğrencinin bir dersteki vize ve final notu</p>
+                </div>
+                <span class="grafik-tur">Dağılım Grafiği</span>
+            </div>
+            <div class="grafik-alan"><canvas id="grafikDagilim"></canvas></div>
+        </div>
+
+        <div class="kart grafik-kart genis">
+            <div class="grafik-ust">
+                <div>
+                    <h2>Ortalaması En Düşük 10 Ders</h2>
+                    <p>En az 5 öğrencisi olan dersler · çubuk: not ortalaması</p>
+                </div>
+                <span class="grafik-tur">Yatay Çubuk Grafik</span>
+            </div>
+            <div class="grafik-alan uzun"><canvas id="grafikZor"></canvas></div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block betikler %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+    // Grafik verileri sunucuda SQL sorgularıyla hesaplanıp buraya aktarılır
+    const VERI = {{ grafikler|tojson }};
+</script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

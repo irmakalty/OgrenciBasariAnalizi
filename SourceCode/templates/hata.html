@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block baslik %}Hata{% endblock %}
+{% block icerik %}
+<header class="sayfa-ust">
+    <div>
+        <h1 class="sayfa-baslik">{{ baslik }}</h1>
+        <p class="sayfa-alt">İşlem tamamlanamadı.</p>
+    </div>
+</header>
+<section class="sayfa-govde">
+    <div class="uyari-kutu tehlike">
+        <i class="bi bi-exclamation-octagon-fill"></i>
+        <div>
+            <strong>{{ mesaj }}</strong>
+            <code class="d-block mt-2">{{ ayrinti }}</code>
+        </div>
+    </div>
+</section>
+{% endblock %}

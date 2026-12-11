@@ -1,0 +1,288 @@
+{% extends "base.html" %}
+{% from "_makrolar.html" import durum_rozet, harf_rozet %}
+{% block baslik %}Ders & Not İşlemleri{% endblock %}
+
+{% block icerik %}
+<header class="sayfa-ust">
+    <div>
+        <h1 class="sayfa-baslik">Ders &amp; Not İşlemleri</h1>
+        <p class="sayfa-alt">Ders kaydı, sınav notu ve devamsızlık girişi · sınav tanımları</p>
+    </div>
+    <form method="get" class="filtreler">
+        <label class="filtre">
+            <span><i class="bi bi-calendar3"></i> Dönem</span>
+            <select name="donem" onchange="this.form.acilis.value=''; this.form.submit()">
+                {% for d in donemler %}
+                <option value="{{ d.DonemID }}" {{ 'selected' if d.DonemID == donem_id }}>{{ d.AkademikYil }} {{ d.DonemTuru }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label class="filtre">
+            <span><i class="bi bi-building"></i> Bölüm</span>
+            <select name="bolum" onchange="this.form.acilis.value=''; this.form.submit()">
+                {% for b in bolumler %}
+                <option value="{{ b.BolumID }}" {{ 'selected' if b.BolumID == bolum_id }}>{{ b.BolumAdi }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label class="filtre">
+            <span><i class="bi bi-book"></i> Ders</span>
+            <select name="acilis" onchange="this.form.submit()">
+                {% for a in acilislar %}
+                <option value="{{ a.AcilisID }}" {{ 'selected' if a.AcilisID == acilis_id }}>{{ a.DersKodu }} · {{ a.DersAdi }} ({{ a.OgrenciSayisi }})</option>
+                {% else %}
+                <option value="">Bu dönemde ders yok</option>
+                {% endfor %}
+            </select>
+        </label>
+    </form>
+</header>
+
+<section class="sayfa-govde">
+{% if not acilis %}
+    <div class="kart bos-durum"><i class="bi bi-journal-x"></i><p>Seçilen dönem ve bölümde açılmış ders bulunamadı.</p></div>
+{% else %}
+    <div class="uyari-kutu bilgi mb-4">
+        <i class="bi bi-shield-check"></i>
+        <div>
+            <strong>Bu ekranda geçerli iş kuralları</strong>
+            <ul class="kural-listesi iki-sutun">
+                <li><b>Kural 3:</b> Not 0 – 100 arasında olmalı (CHECK).</li>
+                <li><b>Kural 4:</b> Öğrenci aynı derse bir dönemde bir kez kaydolur (UNIQUE).</li>
+                <li><b>Kural 6:</b> Sınav ağırlıkları toplamı 100'ü geçemez (uygulama).</li>
+                <li><b>Kural 7:</b> Sınav tarihi dönem içinde olmalı (uygulama).</li>
+                <li><b>Kural 8:</b> Notu girilmiş sınav silinemez (FOREIGN KEY).</li>
+                <li><b>Kural 9:</b> Başarı notu 50'nin altındaysa öğrenci kalır (View).</li>
+                <li><b>Kural 10:</b> Devamsızlık {{ acilis.DevamsizlikSiniri }} haftayı aşarsa DZ (View).</li>
+                <li><b>Kural 13:</b> Not, yalnızca kayıtlı olunan dersin sınavına girilir (uygulama).</li>
+                <li>Kontenjan dolu derse ve aktif olmayan öğrenciye kayıt yapılamaz (uygulama).</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Ders özeti ve sınavlar -->
+    <div class="ders-ozet">
+        <div class="kart ozet-kart">
+            <div class="ozet-ust">
+                <span class="ders-kod">{{ acilis.DersKodu }}</span>
+                <span class="rozet gri">{{ acilis.AkademikYil }} {{ acilis.DonemTuru }}</span>
+            </div>
+            <h2 class="ozet-baslik">{{ acilis.DersAdi }}</h2>
+            <p class="ozet-alt"><i class="bi bi-person-badge"></i> {{ acilis.OgretimUyesi }}</p>
+            <div class="ozet-izgara">
+                <div><span>Kayıtlı / kontenjan</span><b>{{ acilis.OgrenciSayisi }} / {{ acilis.Kontenjan }}</b></div>
+                <div><span>Ortalama</span><b>{{ '%.2f'|format(acilis.Ortalama) if acilis.Ortalama is not none else '—' }}</b></div>
+                <div><span>Geçme oranı</span><b>{{ '%%%.1f'|format(acilis.GecmeOrani) if acilis.GecmeOrani is not none else '—' }}</b></div>
+                <div><span>DZ</span><b>{{ acilis.DZSayisi or 0 }}</b></div>
+            </div>
+        </div>
+
+        <div class="kart ozet-kart">
+            <div class="ozet-ust">
+                <h2 class="ozet-baslik m-0">Sınavlar</h2>
+                <button class="btn-ikincil kucuk" data-bs-toggle="modal" data-bs-target="#sinavModal">
+                    <i class="bi bi-plus-lg"></i> Sınav ekle</button>
+            </div>
+            {% set toplam_agirlik = sinavlar|sum(attribute='Agirlik') %}
+            <div class="agirlik-cubuk" title="Ağırlık toplamı: {{ toplam_agirlik }}">
+                {% for s in sinavlar %}<span class="tur-{{ loop.index }}" style="width: {{ s.Agirlik }}%">{{ s.SinavTuru }} %{{ s.Agirlik }}</span>{% endfor %}
+            </div>
+            <p class="ozet-alt mb-2">Ağırlık toplamı: <b class="{{ 'yesil-yazi' if toplam_agirlik == 100 else 'kirmizi-yazi' }}">{{ toplam_agirlik }} / 100</b></p>
+            <table class="mini-tablo">
+                {% for s in sinavlar %}
+                <tr>
+                    <td><b>{{ s.SinavTuru }}</b></td><td>%{{ s.Agirlik }}</td><td>{{ s.SinavTarihi }}</td>
+                    <td class="sag">
+                        <form method="post" action="{{ url_for('sinav_sil', sinav_id=s.SinavID) }}"
+                              onsubmit="return confirm('{{ s.SinavTuru }} sınavı silinsin mi?')">
+                            <button class="ikon-btn tehlike" title="Sınavı sil"><i class="bi bi-trash3"></i></button>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td class="ozet-alt">Bu derse henüz sınav tanımlanmamış.</td></tr>
+                {% endfor %}
+            </table>
+        </div>
+    </div>
+
+    <!-- Not defteri -->
+    <div class="kart tablo-kart">
+        <div class="tablo-ust">
+            <span><b>Not defteri</b> · {{ defter|length }} öğrenci</span>
+            <button class="btn-ana kucuk" data-bs-toggle="modal" data-bs-target="#kayitModal">
+                <i class="bi bi-person-plus-fill"></i> Öğrenciyi derse kaydet</button>
+        </div>
+        {% if defter %}
+        <div class="table-responsive">
+            <table class="veri-tablo">
+                <thead>
+                <tr>
+                    <th>Öğrenci No</th><th>Ad Soyad</th>
+                    {% for s in sinavlar %}<th>{{ s.SinavTuru }} <small>%{{ s.Agirlik }}</small></th>{% endfor %}
+                    <th>Devamsızlık</th><th>Başarı Notu</th><th>Harf</th><th>Durum</th><th class="sag">İşlemler</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for o in defter %}
+                <tr>
+                    <td class="kod">{{ o.OgrenciNo }}</td>
+                    <td><a class="baglanti" href="{{ url_for('ogrenci_detay', ogrenci_id=o.OgrenciID) }}">{{ o.OgrenciAdSoyad }}</a></td>
+                    {% for s in sinavlar %}
+                        {% set n = o.notlar.get(s.SinavID|string) %}
+                        <td>{% if n is not none %}{{ n|round(2) }}{% else %}<span class="eksik" title="Not girilmemiş">—</span>{% endif %}</td>
+                    {% endfor %}
+                    <td><span class="{{ 'kirmizi-yazi fw-bold' if o.DevamsizlikSayisi > acilis.DevamsizlikSiniri }}">{{ o.DevamsizlikSayisi }}</span> / {{ acilis.DevamsizlikSiniri }}</td>
+                    <td><b>{{ '%.2f'|format(o.BasariNotu) }}</b></td>
+                    <td>{{ harf_rozet(o.HarfNotu) }}</td>
+                    <td>{{ durum_rozet(o.Durum) }}</td>
+                    <td class="sag islemler">
+                        <button class="ikon-btn" title="Not ve devamsızlık gir" data-bs-toggle="modal" data-bs-target="#notModal"
+                                data-kayit='{{ {"KayitID": o.KayitID, "ad": o.OgrenciAdSoyad, "no": o.OgrenciNo, "notlar": o.notlar, "haftalar": o.haftalar}|tojson }}'
+                                onclick="notFormunuAc(JSON.parse(this.dataset.kayit))"><i class="bi bi-pencil-square"></i></button>
+                        <button class="ikon-btn tehlike" title="Ders kaydını sil" data-bs-toggle="modal" data-bs-target="#kayitSilModal"
+                                data-id="{{ o.KayitID }}" data-ad="{{ o.OgrenciAdSoyad }}" onclick="kayitSilmeyiHazirla(this.dataset)">
+                            <i class="bi bi-trash3"></i></button>
+                    </td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="bos-durum"><i class="bi bi-people"></i><p>Bu derse kayıtlı öğrenci yok. "Öğrenciyi derse kaydet" ile ekleyebilirsiniz.</p></div>
+        {% endif %}
+    </div>
+{% endif %}
+</section>
+
+{% if acilis %}
+<!-- Not ve devamsızlık girişi -->
+<div class="modal fade" id="notModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content" method="post" id="notForm">
+            <div class="modal-header">
+                <h5 class="modal-title" id="notBaslik">Not girişi</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-3">
+                    {% for s in sinavlar %}
+                    <div class="col-6">
+                        <label class="form-label">{{ s.SinavTuru }} <small class="text-muted">(%{{ s.Agirlik }})</small></label>
+                        <input class="form-control" name="not_{{ s.SinavID }}" inputmode="decimal" placeholder="Girilmedi">
+                    </div>
+                    {% endfor %}
+                </div>
+                <label class="form-label mt-3">Devamsızlık yapılan haftalar
+                    <small class="text-muted">(sınır: {{ acilis.DevamsizlikSiniri }} hafta, aşılırsa DZ)</small></label>
+                <div class="hafta-izgara">
+                    {% for h in range(1, 15) %}
+                    <label class="hafta"><input type="checkbox" name="hafta" value="{{ h }}"><span>{{ h }}</span></label>
+                    {% endfor %}
+                </div>
+                <p class="form-not">Notu boş bırakılan sınav "girilmedi" sayılır ve başarı notunda 0 olarak hesaplanır.
+                    Ondalık için virgül veya nokta kullanılabilir.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-ikincil" data-bs-dismiss="modal">Vazgeç</button>
+                <button type="submit" class="btn-ana"><i class="bi bi-check-lg"></i> Kaydet</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Derse öğrenci kaydı -->
+<div class="modal fade" id="kayitModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content" method="post" action="{{ url_for('ders_kaydi_ekle', acilis_id=acilis.AcilisID) }}">
+            <div class="modal-header">
+                <h5 class="modal-title">{{ acilis.DersKodu }} dersine öğrenci kaydet</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <label class="form-label">Öğrenci No</label>
+                <input class="form-control" name="OgrenciNo" placeholder="örn. 202401001" required>
+                <p class="form-not">Kayıt tarihi otomatik olarak bugünün tarihi atanır (DEFAULT).
+                    Kontenjan: {{ acilis.OgrenciSayisi }} / {{ acilis.Kontenjan }}</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-ikincil" data-bs-dismiss="modal">Vazgeç</button>
+                <button type="submit" class="btn-ana"><i class="bi bi-check-lg"></i> Kaydet</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Sınav ekleme -->
+<div class="modal fade" id="sinavModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content" method="post" action="{{ url_for('sinav_ekle', acilis_id=acilis.AcilisID) }}">
+            <div class="modal-header">
+                <h5 class="modal-title">{{ acilis.DersKodu }} dersine sınav ekle</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-3">
+                    <div class="col-4"><label class="form-label">Tür</label>
+                        <select class="form-select" name="SinavTuru">{% for t in sinav_turleri %}<option>{{ t }}</option>{% endfor %}</select></div>
+                    <div class="col-3"><label class="form-label">Ağırlık (%)</label>
+                        <input class="form-control" name="Agirlik" inputmode="numeric" placeholder="örn. 10"></div>
+                    <div class="col-5"><label class="form-label">Tarih</label>
+                        <input class="form-control" type="date" name="SinavTarihi"></div>
+                </div>
+                <p class="form-not">Dönem: {{ acilis.BaslangicTarihi }} – {{ acilis.BitisTarihi }} ·
+                    Mevcut ağırlık toplamı: {{ sinavlar|sum(attribute='Agirlik') }} / 100</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-ikincil" data-bs-dismiss="modal">Vazgeç</button>
+                <button type="submit" class="btn-ana"><i class="bi bi-check-lg"></i> Ekle</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Ders kaydı silme onayı -->
+<div class="modal fade" id="kayitSilModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content" method="post" id="kayitSilForm">
+            <div class="modal-header">
+                <h5 class="modal-title">Ders kaydını sil</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p><b id="kayitSilAd"></b> adlı öğrencinin {{ acilis.DersKodu }} kaydı silinsin mi?</p>
+                <div class="uyari-kutu dikkat">
+                    <i class="bi bi-exclamation-triangle-fill"></i>
+                    <div>Bu derse ait notlar ve devamsızlıklar da <b>ON DELETE CASCADE</b> ile silinecek.</div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-ikincil" data-bs-dismiss="modal">Vazgeç</button>
+                <button type="submit" class="btn-tehlike"><i class="bi bi-trash3"></i> Evet, sil</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block betikler %}
+<script>
+    function notFormunuAc(k) {
+        const form = document.getElementById("notForm");
+        form.reset();
+        form.action = `/notlar/kayit/${k.KayitID}/kaydet`;
+        document.getElementById("notBaslik").textContent = `Not girişi · ${k.ad} (${k.no})`;
+        for (const [sinavId, not] of Object.entries(k.notlar)) {
+            const alan = form.elements[`not_${sinavId}`];
+            if (alan) alan.value = not;
+        }
+        form.querySelectorAll('input[name="hafta"]').forEach(c => c.checked = k.haftalar.includes(+c.value));
+    }
+    function kayitSilmeyiHazirla(v) {
+        document.getElementById("kayitSilForm").action = `/notlar/kayit/${v.id}/sil`;
+        document.getElementById("kayitSilAd").textContent = v.ad;
+    }
+</script>
+{% endblock %}

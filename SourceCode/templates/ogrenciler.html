@@ -1,0 +1,225 @@
+{% extends "base.html" %}
+{% from "_makrolar.html" import gno_rozet, durum_rozet, sayfalama %}
+{% block baslik %}Öğrenciler{% endblock %}
+
+{% block icerik %}
+<header class="sayfa-ust">
+    <div>
+        <h1 class="sayfa-baslik">Öğrenciler</h1>
+        <p class="sayfa-alt">Öğrenci kayıtlarını arayın, filtreleyin, ekleyin, düzenleyin veya silin</p>
+    </div>
+    <button class="btn-ana" data-bs-toggle="modal" data-bs-target="#ogrenciModal" onclick="formuAc('ekle')">
+        <i class="bi bi-person-plus-fill"></i> Yeni Öğrenci
+    </button>
+</header>
+
+<section class="sayfa-govde">
+    <div class="uyari-kutu bilgi mb-4">
+        <i class="bi bi-shield-check"></i>
+        <div>
+            <strong>Bu ekranda geçerli iş kuralları</strong>
+            <ul class="kural-listesi">
+                <li><b>Kural 1:</b> Öğrenci numarası ve e-posta benzersiz olmalıdır (UNIQUE).</li>
+                <li><b>Kural 2:</b> Numara, ad, soyad, bölüm, doğum tarihi ve giriş yılı zorunludur (NOT NULL).</li>
+                <li>Öğrenci numarası 9 haneli ve yalnızca rakam; doğum tarihi gelecekte olamaz; giriş yılı 2015 – bu yıl arası (CHECK).</li>
+                <li>Öğrenci silinince detay bilgisi, ders kayıtları, notları ve devamsızlıkları da silinir (ON DELETE CASCADE).</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Arama ve filtre çubuğu -->
+    <form method="get" class="kart filtre-cubugu">
+        <div class="arama">
+            <i class="bi bi-search"></i>
+            <input type="text" name="q" value="{{ filtreler.q }}" placeholder="Ad, soyad veya öğrenci no ile ara...">
+        </div>
+        <select name="bolum">
+            <option value="">Tüm bölümler</option>
+            {% for b in bolumler %}<option value="{{ b.BolumID }}" {{ 'selected' if b.BolumID == filtreler.bolum }}>{{ b.BolumAdi }}</option>{% endfor %}
+        </select>
+        <select name="durum">
+            <option value="">Tüm durumlar</option>
+            {% for d in durumlar %}<option {{ 'selected' if d == filtreler.durum }}>{{ d }}</option>{% endfor %}
+        </select>
+        <select name="giris">
+            <option value="">Tüm giriş yılları</option>
+            {% for y in yillar %}<option {{ 'selected' if y == filtreler.giris }}>{{ y }}</option>{% endfor %}
+        </select>
+        <select name="sehir">
+            <option value="">Tüm şehirler</option>
+            {% for s in sehirler %}<option {{ 'selected' if s == filtreler.sehir }}>{{ s }}</option>{% endfor %}
+        </select>
+        <button class="btn-ana" type="submit"><i class="bi bi-funnel-fill"></i> Filtrele</button>
+        <a class="btn-ikincil" href="{{ url_for('ogrenciler') }}">Temizle</a>
+    </form>
+
+    <div class="kart tablo-kart">
+        <div class="tablo-ust">
+            <span><b>{{ toplam }}</b> öğrenci bulundu</span>
+            {{ sayfalama(sayfa, sayfa_sayisi, 'ogrenciler', filtreler) }}
+        </div>
+        {% if liste %}
+        <div class="table-responsive">
+            <table class="veri-tablo">
+                <thead>
+                <tr>
+                    <th>Öğrenci No</th><th>Ad Soyad</th><th>Bölüm</th><th>Giriş</th>
+                    <th>Şehir</th><th>Durum</th><th>GNO</th><th>Ders Kaydı</th><th class="sag">İşlemler</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for o in liste %}
+                <tr>
+                    <td class="kod">{{ o.OgrenciNo }}</td>
+                    <td><a class="baglanti" href="{{ url_for('ogrenci_detay', ogrenci_id=o.OgrenciID) }}">{{ o.Ad }} {{ o.Soyad }}</a></td>
+                    <td>{{ o.BolumAdi }}</td>
+                    <td>{{ o.GirisYili }}</td>
+                    <td>{{ o.Sehir or '—' }}</td>
+                    <td>{{ durum_rozet(o.Durum) }}</td>
+                    <td>{{ gno_rozet(o.GNO) }}</td>
+                    <td>{{ o.KayitSayisi }}</td>
+                    <td class="sag islemler">
+                        <a class="ikon-btn" title="Transkript" href="{{ url_for('ogrenci_detay', ogrenci_id=o.OgrenciID) }}"><i class="bi bi-eye"></i></a>
+                        <button class="ikon-btn" title="Düzenle" data-bs-toggle="modal" data-bs-target="#ogrenciModal"
+                                data-ogrenci='{{ o|tojson }}' onclick="formuAc('guncelle', JSON.parse(this.dataset.ogrenci))">
+                            <i class="bi bi-pencil-square"></i></button>
+                        <button class="ikon-btn tehlike" title="Sil" data-bs-toggle="modal" data-bs-target="#silModal"
+                                data-id="{{ o.OgrenciID }}" data-ad="{{ o.Ad }} {{ o.Soyad }}" data-no="{{ o.OgrenciNo }}"
+                                data-kayit="{{ o.KayitSayisi }}" onclick="silmeyiHazirla(this.dataset)">
+                            <i class="bi bi-trash3"></i></button>
+                    </td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="bos-durum">
+            <i class="bi bi-search"></i>
+            <p>Bu kriterlere uyan öğrenci bulunamadı. Filtreleri değiştirip tekrar deneyin.</p>
+        </div>
+        {% endif %}
+    </div>
+</section>
+
+<!-- Ekleme / düzenleme penceresi -->
+<div class="modal fade" id="ogrenciModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <form class="modal-content" method="post" id="ogrenciForm">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalBaslik">Yeni Öğrenci</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                {% if form_hatasi %}
+                <div class="uyari-kutu tehlike mb-3">
+                    <i class="bi bi-x-octagon-fill"></i>
+                    <div><strong>Kayıt yapılamadı.</strong><div>{{ form_hatasi }}</div></div>
+                </div>
+                {% endif %}
+                <div class="row g-3">
+                    <div class="col-md-4"><label class="form-label">Öğrenci No *</label>
+                        <input class="form-control" name="OgrenciNo" maxlength="12" placeholder="örn. 202601001"></div>
+                    <div class="col-md-4"><label class="form-label">Ad *</label>
+                        <input class="form-control" name="Ad" maxlength="50"></div>
+                    <div class="col-md-4"><label class="form-label">Soyad *</label>
+                        <input class="form-control" name="Soyad" maxlength="50"></div>
+                    <div class="col-md-6"><label class="form-label">Bölüm *</label>
+                        <select class="form-select" name="BolumID">
+                            <option value="">Seçiniz</option>
+                            {% for b in bolumler %}<option value="{{ b.BolumID }}">{{ b.BolumAdi }}</option>{% endfor %}
+                        </select></div>
+                    <div class="col-md-6"><label class="form-label">E-posta *</label>
+                        <input class="form-control" name="Eposta" maxlength="100" placeholder="örn. ad@ogr.ornekuniv.edu.tr"></div>
+                    <div class="col-md-3"><label class="form-label">Cinsiyet *</label>
+                        <select class="form-select" name="Cinsiyet"><option value="K">Kadın</option><option value="E">Erkek</option></select></div>
+                    <div class="col-md-3"><label class="form-label">Doğum Tarihi *</label>
+                        <input class="form-control" type="date" name="DogumTarihi"></div>
+                    <div class="col-md-3"><label class="form-label">Giriş Yılı *</label>
+                        <input class="form-control" type="number" name="GirisYili" placeholder="örn. 2026"></div>
+                    <div class="col-md-3"><label class="form-label">Durum</label>
+                        <select class="form-select" name="Durum">{% for d in durumlar %}<option>{{ d }}</option>{% endfor %}</select></div>
+                    <div class="col-12"><hr class="my-1"><span class="form-alt-baslik">Ek bilgiler (OgrenciDetay tablosu · bire bir ilişki)</span></div>
+                    <div class="col-md-6"><label class="form-label">Şehir</label>
+                        <input class="form-control" name="Sehir" maxlength="30"></div>
+                    <div class="col-md-6 d-flex align-items-end gap-4 pb-2">
+                        <label class="form-check"><input class="form-check-input" type="checkbox" name="BursluMu"> Burslu</label>
+                        <label class="form-check"><input class="form-check-input" type="checkbox" name="YurttaMi"> Yurtta</label>
+                        <label class="form-check"><input class="form-check-input" type="checkbox" name="CalisiyorMu"> Çalışıyor</label>
+                    </div>
+                </div>
+                <p class="form-not">* işaretli alanlar zorunludur. Kontroller veritabanı kısıtlarıyla yapılır;
+                    kurala aykırı bir değer girerseniz hangi kuralın ihlal edildiği burada gösterilir.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-ikincil" data-bs-dismiss="modal">Vazgeç</button>
+                <button type="submit" class="btn-ana"><i class="bi bi-check-lg"></i> Kaydet</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Silme onayı -->
+<div class="modal fade" id="silModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content" method="post" id="silForm">
+            <div class="modal-header">
+                <h5 class="modal-title">Öğrenciyi sil</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p><b id="silAd"></b> adlı öğrenciyi silmek istediğinize emin misiniz?</p>
+                <div class="uyari-kutu dikkat">
+                    <i class="bi bi-exclamation-triangle-fill"></i>
+                    <div>Öğrencinin <b id="silKayit"></b> ders kaydı ile bunlara ait tüm notlar ve
+                        devamsızlıklar da <b>ON DELETE CASCADE</b> kuralı gereği otomatik olarak silinecek.
+                        Bu işlem geri alınamaz.</div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-ikincil" data-bs-dismiss="modal">Vazgeç</button>
+                <button type="submit" class="btn-tehlike"><i class="bi bi-trash3"></i> Evet, sil</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block betikler %}
+<script>
+    const EKLE_ADRESI = "{{ url_for('ogrenci_ekle') }}";
+    const GUNCELLE_ADRESI = id => `/ogrenciler/${id}/guncelle`;
+
+    function formuAc(mod, veri = {}) {
+        const form = document.getElementById("ogrenciForm");
+        if (!veri.__hata) form.querySelectorAll(".uyari-kutu.tehlike").forEach(e => e.remove());
+        form.reset();
+        document.getElementById("modalBaslik").textContent =
+            mod === "ekle" ? "Yeni Öğrenci" : `Öğrenciyi Düzenle · ${veri.OgrenciNo || ""}`;
+        form.action = mod === "ekle" ? EKLE_ADRESI : GUNCELLE_ADRESI(veri.OgrenciID);
+        if (mod === "ekle") form.elements.GirisYili.value = new Date().getFullYear();  // varsayılan: bu yıl
+        for (const [ad, deger] of Object.entries(veri)) {
+            const alan = form.elements[ad];
+            if (!alan || deger === null || deger === undefined) continue;
+            if (alan.type === "checkbox") alan.checked = !!deger;
+            else alan.value = deger;
+        }
+    }
+
+    function silmeyiHazirla(v) {
+        document.getElementById("silForm").action = `/ogrenciler/${v.id}/sil`;
+        document.getElementById("silAd").textContent = `${v.ad} (${v.no})`;
+        document.getElementById("silKayit").textContent = v.kayit;
+    }
+
+    {% if acik_form %}
+    // Kayıt veritabanı kuralına takıldıysa pencereyi girilen değerlerle yeniden aç
+    document.addEventListener("DOMContentLoaded", () => {
+        const veri = {{ acik_form|tojson }};
+        veri.__hata = true;
+        formuAc(veri.mod, veri);
+        new bootstrap.Modal(document.getElementById("ogrenciModal")).show();
+    });
+    {% endif %}
+</script>
+{% endblock %}

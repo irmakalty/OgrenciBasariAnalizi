@@ -1,0 +1,31 @@
+{# Sayfalarda tekrar kullanılan küçük parçalar #}
+{% macro gno_rozet(gno) -%}
+    {%- if gno is none -%}<span class="rozet gri">Ders yok</span>
+    {%- elif gno >= 3.0 -%}<span class="rozet yesil">{{ '%.2f'|format(gno) }}</span>
+    {%- elif gno >= 1.8 -%}<span class="rozet sari">{{ '%.2f'|format(gno) }}</span>
+    {%- else -%}<span class="rozet kirmizi">{{ '%.2f'|format(gno) }}</span>
+    {%- endif -%}
+{%- endmacro %}
+
+{% macro durum_rozet(durum) -%}
+    {%- set renk = {'Aktif': 'yesil', 'Mezun': 'mavi', 'Dondurdu': 'sari', 'Ayrıldı': 'kirmizi',
+                    'Geçti': 'yesil', 'Kaldı': 'kirmizi'} -%}
+    <span class="rozet {{ renk.get(durum, 'gri') }}">{{ durum }}</span>
+{%- endmacro %}
+
+{% macro harf_rozet(harf) -%}
+    {%- if harf in ['AA', 'BA', 'BB'] -%}<span class="rozet yesil">{{ harf }}</span>
+    {%- elif harf in ['CB', 'CC', 'DC', 'DD'] -%}<span class="rozet sari">{{ harf }}</span>
+    {%- else -%}<span class="rozet kirmizi">{{ harf }}</span>
+    {%- endif -%}
+{%- endmacro %}
+
+{% macro sayfalama(sayfa, sayfa_sayisi, endpoint, filtreler) -%}
+    {% if sayfa_sayisi > 1 %}
+    <nav class="sayfalama">
+        <a class="{{ 'pasif' if sayfa <= 1 }}" href="{{ url_for(endpoint, sayfa=sayfa-1, **filtreler) }}"><i class="bi bi-chevron-left"></i></a>
+        <span>Sayfa {{ sayfa }} / {{ sayfa_sayisi }}</span>
+        <a class="{{ 'pasif' if sayfa >= sayfa_sayisi }}" href="{{ url_for(endpoint, sayfa=sayfa+1, **filtreler) }}"><i class="bi bi-chevron-right"></i></a>
+    </nav>
+    {% endif %}
+{%- endmacro %}

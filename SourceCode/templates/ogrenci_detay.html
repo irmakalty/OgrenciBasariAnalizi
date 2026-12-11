@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% from "_makrolar.html" import durum_rozet, harf_rozet %}
+{% block baslik %}{{ o.Ad }} {{ o.Soyad }}{% endblock %}
+
+{% block icerik %}
+<header class="sayfa-ust">
+    <div>
+        <h1 class="sayfa-baslik">{{ o.Ad }} {{ o.Soyad }}</h1>
+        <p class="sayfa-alt">{{ o.OgrenciNo }} · {{ o.BolumAdi }} · {{ o.GirisYili }} girişli</p>
+    </div>
+    <a class="btn-ikincil" href="{{ url_for('ogrenciler') }}"><i class="bi bi-arrow-left"></i> Öğrenci listesi</a>
+</header>
+
+<section class="sayfa-govde">
+    <div class="kpi-izgara">
+        <div class="kart kpi"><span class="kpi-baslik">GNO</span>
+            <div class="kpi-deger">{{ '%.2f'|format(o.GNO) if o.GNO is not none else '—' }}<small> / 4.00</small></div>
+            {% if o.GNO is none %}<span class="rozet gri">Ders kaydı yok</span>
+            {% elif o.GNO >= 3.5 %}<span class="rozet yesil">Yüksek onur öğrencisi</span>
+            {% elif o.GNO >= 3.0 %}<span class="rozet yesil">Onur öğrencisi</span>
+            {% elif o.GNO >= 1.8 %}<span class="rozet sari">Normal</span>
+            {% else %}<span class="rozet kirmizi">Sınamalı (1.80 altı)</span>{% endif %}</div>
+        <div class="kart kpi"><span class="kpi-baslik">100'lük ortalama</span>
+            <div class="kpi-deger">{{ '%.2f'|format(o.Ortalama100) if o.Ortalama100 is not none else '—' }}</div></div>
+        <div class="kart kpi"><span class="kpi-baslik">Geçilen / alınan ders</span>
+            <div class="kpi-deger">{{ o.GecilenDersSayisi or 0 }}<small> / {{ o.AlinanDersSayisi or 0 }}</small></div></div>
+        <div class="kart kpi"><span class="kpi-baslik">Toplam kredi</span>
+            <div class="kpi-deger">{{ o.ToplamKredi or 0 }}</div></div>
+        <div class="kart kpi"><span class="kpi-baslik">Durum</span>
+            <div class="mt-2">{{ durum_rozet(o.Durum) }}</div>
+            <div class="kpi-alt">
+                {{ o.Sehir or 'Şehir bilgisi yok' }}
+                {% if o.BursluMu %} · Burslu{% endif %}{% if o.YurttaMi %} · Yurtta{% endif %}{% if o.CalisiyorMu %} · Çalışıyor{% endif %}
+            </div></div>
+    </div>
+
+    <div class="kart tablo-kart">
+        <div class="tablo-ust"><span><b>Transkript</b> · vw_OgrenciDersNotu görünümünden · {{ transkript|length }} ders kaydı</span></div>
+        {% if transkript %}
+        <div class="table-responsive">
+            <table class="veri-tablo">
+                <thead><tr><th>Dönem</th><th>Ders Kodu</th><th>Ders Adı</th><th>Kredi</th>
+                    <th>Başarı Notu</th><th>Devamsızlık</th><th>Harf</th><th>Durum</th></tr></thead>
+                <tbody>
+                {% for t in transkript %}
+                <tr>
+                    <td>{{ t.AkademikYil }} {{ t.DonemTuru }}</td>
+                    <td class="kod">{{ t.DersKodu }}</td>
+                    <td>{{ t.DersAdi }}</td>
+                    <td>{{ t.Kredi }}</td>
+                    <td><b>{{ '%.2f'|format(t.BasariNotu) }}</b></td>
+                    <td>{{ t.DevamsizlikSayisi }} / {{ t.DevamsizlikSiniri }} hafta</td>
+                    <td>{{ harf_rozet(t.HarfNotu) }}</td>
+                    <td>{{ durum_rozet(t.Durum) }}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="bos-durum"><i class="bi bi-journal-x"></i><p>Bu öğrencinin henüz ders kaydı yok.</p></div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}
